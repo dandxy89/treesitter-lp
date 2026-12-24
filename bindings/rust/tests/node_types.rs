@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 /// `(kind, named, field names)` for every top-level entry of `node-types.json`.
-fn node_types() -> Vec<(String, bool, Vec<String>)> {
+pub fn node_types() -> Vec<(String, bool, Vec<String>)> {
     let json: Value = serde_json::from_str(crate::NODE_TYPES).expect("NODE_TYPES is valid JSON");
     json.as_array()
         .expect("NODE_TYPES is an array")
@@ -25,7 +25,7 @@ fn node_types() -> Vec<(String, bool, Vec<String>)> {
         .collect()
 }
 
-const FROZEN_KINDS: &[&str] = &[
+pub const FROZEN_KINDS: &[&str] = &[
     "source_file",
     "sense",
     "multi_objectives_keyword",
@@ -78,7 +78,16 @@ const FROZEN_KINDS: &[&str] = &[
     "block_comment",
 ];
 
-const FROZEN_FIELDS: &[&str] = &["function", "name"];
+/// `(kind, field)`: the field must stay on that very node kind.
+const FROZEN_FIELDS: &[(&str, &str)] = &[
+    ("named_objective", "name"),
+    ("objective_attribute", "name"),
+    ("constraint", "name"),
+    ("general_constraint", "name"),
+    ("general_constraint", "resultant"),
+    ("general_constraint", "function"),
+    ("sos_constraint_header", "name"),
+];
 
 #[test]
 fn frozen_node_kinds_are_named_node_types() {
@@ -95,12 +104,12 @@ fn frozen_node_kinds_are_named_node_types() {
 #[test]
 fn frozen_fields_exist() {
     let types = node_types();
-    for field in FROZEN_FIELDS {
+    for (kind, field) in FROZEN_FIELDS {
         assert!(
             types
                 .iter()
-                .any(|(_, _, fields)| fields.iter().any(|f| f == field)),
-            "frozen field `{field}` is missing from node-types.json"
+                .any(|(k, _, fields)| k == kind && fields.iter().any(|f| f == field)),
+            "frozen field `{field}` of `{kind}` is missing from node-types.json"
         );
     }
 }
@@ -115,7 +124,7 @@ fn every_frozen_kind_resolves_in_the_language() {
             "language has no named node kind `{kind}`"
         );
     }
-    for field in FROZEN_FIELDS {
+    for (_, field) in FROZEN_FIELDS {
         assert!(
             language.field_id_for_name(field).is_some(),
             "language has no field `{field}`"

@@ -10,8 +10,9 @@ from wheel.bdist_wheel import bdist_wheel
 
 class Build(build):
     def run(self):
-        dest = path.join(self.build_lib, "tree_sitter_lp", "queries")
-        self.copy_tree("queries", dest)
+        package = path.join(self.build_lib, "tree_sitter_lp")
+        self.copy_tree("queries", path.join(package, "queries"))
+        self.copy_file(path.join("src", "node-types.json"), package)
         super().run()
 
 
@@ -40,6 +41,7 @@ class EggInfo(egg_info):
         self.filelist.recursive_include("queries", "*.scm")
         self.filelist.include("src/tree_sitter/*.h")
         self.filelist.include("src/*.c")
+        self.filelist.include("src/node-types.json")
 
 
 setup(

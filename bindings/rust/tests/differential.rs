@@ -23,7 +23,7 @@
 )]
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::collections::HashSet;
     use std::fmt::Write as _;
     use std::time::{Duration, Instant};
@@ -876,7 +876,7 @@ mod tests {
         }
     }
 
-    fn env_number(name: &str, default: u64) -> u64 {
+    pub fn env_number(name: &str, default: u64) -> u64 {
         std::env::var(name).map_or(default, |value| {
             value
                 .parse()
@@ -913,6 +913,37 @@ mod tests {
             agreed * 5 > cases,
             "only {agreed} of {cases} generated files were accepted by lp_parser_rs"
         );
+    }
+
+    /// A construct the generator never gets accepted is never compared: every
+    /// frozen node kind must occur in some file both parsers accept. Kinds for
+    /// syntax `lp_parser_rs` does not have cannot, and are not frozen.
+    #[test]
+    fn generator_reaches_every_frozen_node_kind() {
+        fn visit(node: Node<'_>, seen: &mut HashSet<String>) {
+            if !seen.contains(node.kind()) {
+                seen.insert(node.kind().to_string());
+            }
+            let mut cursor = node.walk();
+            for child in node.children(&mut cursor) {
+                visit(child, seen);
+            }
+        }
+        let mut parser = parser();
+        let mut seen = HashSet::new();
+        for n in 0..2_000 {
+            let input = generate::lp_file(n);
+            if compare(&mut parser, &input).0 == Verdict::Agree {
+                let tree = parser.parse(&input, None).expect("parse returned no tree");
+                visit(tree.root_node(), &mut seen);
+            }
+        }
+        let missing: Vec<&str> = crate::tests::node_types::FROZEN_KINDS
+            .iter()
+            .copied()
+            .filter(|kind| !seen.contains(*kind))
+            .collect();
+        assert!(missing.is_empty(), "never compared: {missing:?}");
     }
 
     /// Every hand-written fixture is compared too. A fixture `lp_parser_rs`
@@ -991,7 +1022,7 @@ mod tests {
     }
 
     /// Random LP text: mostly valid, with adversarial names, numbers and spacing.
-    mod generate {
+    pub mod generate {
         /// xorshift64*.
         struct Rng(u64);
 
@@ -1112,14 +1143,21 @@ mod tests {
             "x>1a",
             "end>x",
             "bin>y",
+            "binaries",
+            "integers",
+            "(",
+            ")",
+            ",",
+            "x-end",
         ];
 
         /// The first `FINITE` are well-formed and finite.
         const NUMBERS: &[&str] = &[
             "1", "2", "3", "10", "0", "3.5", "3.", ".5", "1e5", "2E-3", "1.5e+2", "0.0", "12", "7",
-            "100", "4", "1e0", "0.25", "inf", "infinity", "Inf", "INFINITY", "1e", "2e+", "5",
+            "100", "4", "1e0", "0.25", "1.e3", ".5E+1", "007", "1e-7", "inf", "infinity", "Inf",
+            "INFINITY", "1e", "2e+", "5",
         ];
-        const FINITE: u64 = 18;
+        const FINITE: u64 = 22;
 
         const OPERATORS: &[&str] = &["<=", ">=", "=", "<", ">", "=<", "=>", "<=", ">=", "="];
         const LE: &[&str] = &["<=", "<", "=<"];
@@ -1142,7 +1180,7 @@ mod tests {
                 let separator = match self.rng.below(100) {
                     0..=64 => " ",
                     65..=76 => "\n",
-                    77..=80 => "  \t ",
+                    77..=80 => " \r\t ",
                     81..=83 => " \\ note: x >= 1\n",
                     84..=86 => " \\* c *\\ ",
                     87..=88 => "\n\\* a\n b: *\\ ",
@@ -1230,6 +1268,17 @@ mod tests {
                 self.token(number);
             }
 
+            /// The left-hand side of a flipped or ranged constraint: `-4`, or
+            /// constants to fold, `2 + 3`.
+            fn constant_side(&mut self) {
+                self.signed_number();
+                while self.rng.chance(10) {
+                    self.pick_token(&["+", "-"]);
+                    let number = self.number();
+                    self.token(number);
+                }
+            }
+
             fn quadratic_block(&mut self, objective: bool) {
                 self.token("[");
                 for i in 0..=self.rng.below(3) {
@@ -1310,18 +1359,12 @@ mod tests {
                         self.signed_number();
                     }
                     6..=7 => {
-                        self.signed_number();
-                        if self.rng.chance(10) {
-                            self.token("+");
-                            let number = self.number();
-                            self.token(number);
-                        }
+                        self.constant_side();
                         self.pick_token(OPERATORS);
                         self.expression(false);
                     }
                     _ => {
-                        let number = self.number();
-                        self.token(number);
+                        self.constant_side();
                         let (first, second) = if self.rng.chance(90) {
                             let direction = if self.rng.chance(50) { LE } else { GE };
                             (self.rng.pick(direction), self.rng.pick(direction))
@@ -1398,8 +1441,8 @@ mod tests {
                             self.signed_number();
                         }
                         2 => {
-                            let number = self.number();
-                            self.line(number);
+                            self.line("");
+                            self.signed_number();
                             self.pick_token(OPERATORS);
                             self.token(variable);
                         }
@@ -1458,7 +1501,7 @@ mod tests {
                     if self.rng.chance(60) {
                         let name = self.name();
                         self.line(name);
-                        self.token(":");
+                        self.pick_token(&[":", ":", "::"]);
                         let resultant = self.name();
                         self.token(resultant);
                     } else {
@@ -1478,7 +1521,8 @@ mod tests {
                             self.token(",");
                         }
                         if abs || self.rng.chance(85) {
-                            self.pick_token(PLAIN);
+                            let variable = self.name();
+                            self.token(variable);
                         } else {
                             self.signed_number();
                         }
@@ -1514,7 +1558,12 @@ mod tests {
                         self.sos();
                     }
                     6 | 7 => {
-                        self.keyword(&["lazy constraints", "user cuts"]);
+                        self.keyword(&[
+                            "lazy constraints",
+                            "user cuts",
+                            "lazy \tconstraints",
+                            "user\tcuts",
+                        ]);
                         for _ in 0..self.rng.below(3) {
                             self.constraint();
                         }
@@ -1528,6 +1577,8 @@ mod tests {
                             "genconstrs",
                             "genconstr",
                             "General  Constr",
+                            "gen\tcons",
+                            "general\t constraints",
                         ]);
                         self.general_constraints();
                     }
@@ -1565,6 +1616,10 @@ mod tests {
                     " Multi-Objectives",
                     " multi-objective",
                     "\nmulti-objectives",
+                    "\tmulti-objectives",
+                    " \\* c *\\ multi-objectives",
+                    " \\* a\n*\\ multi-objectives",
+                    "\n\\* c *\\ multi-objectives",
                 ]);
                 w.out.push_str(marker);
             }
@@ -1579,6 +1634,8 @@ mod tests {
                 "ST",
                 "S.T.",
                 "subject  to",
+                "Such\t That",
+                "SUBJECT\tTO:",
                 "Subject To:",
                 "st:",
                 "s.t. :",
@@ -1593,7 +1650,10 @@ mod tests {
             if w.rng.chance(85) {
                 w.keyword(&["end"]);
             }
-            w.out.push('\n');
+            let tail = w
+                .rng
+                .pick(&["\n", "\n", "", " \\ note", "\n\\* c *\\", " \r\n\n"]);
+            w.out.push_str(tail);
 
             // Occasionally damage the text by dropping a few bytes.
             if w.rng.chance(12) && w.out.len() > 8 {

@@ -3,34 +3,43 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
-const binding = typeof process.versions.bun === "string"
-  // Support `bun build --compile` by being statically analyzable enough to find the .node file at build-time
-  ? await import(`${root}/prebuilds/${process.platform}-${process.arch}/tree-sitter-lp.node`)
-  : (await import("node-gyp-build")).default(root);
+const binding =
+  typeof process.versions.bun === "string"
+    ? // Support `bun build --compile` by being statically analyzable enough to find the .node file at build-time
+      await import(
+        `${root}/prebuilds/${process.platform}-${process.arch}/tree-sitter-lp.node`
+      )
+    : (await import("node-gyp-build")).default(root);
 
 try {
-  const nodeTypes = await import(`${root}/src/node-types.json`, { with: { type: "json" } });
+  const nodeTypes = await import(`${root}/src/node-types.json`, {
+    with: { type: "json" },
+  });
   binding.nodeTypeInfo = nodeTypes.default;
-} catch { }
+} catch {
+  // A `bun build --compile` executable has no package files next to it; the
+  // language itself still works there.
+}
 
+// Read on first access. Every query ships with the package, so a missing file
+// throws instead of leaving the property undefined.
 const queries = [
-  ["HIGHLIGHTS_QUERY", `${root}/queries/highlights.scm`],
-  ["INJECTIONS_QUERY", `${root}/queries/injections.scm`],
-  ["LOCALS_QUERY", `${root}/queries/locals.scm`],
-  ["TAGS_QUERY", `${root}/queries/tags.scm`],
+  ["HIGHLIGHTS_QUERY", "highlights.scm"],
+  ["LOCALS_QUERY", "locals.scm"],
+  ["FOLDS_QUERY", "folds.scm"],
+  ["INDENTS_QUERY", "indents.scm"],
+  ["TAGS_QUERY", "tags.scm"],
 ];
 
-for (const [prop, path] of queries) {
+for (const [prop, file] of queries) {
   Object.defineProperty(binding, prop, {
     configurable: true,
     enumerable: true,
     get() {
-      delete binding[prop];
-      try {
-        binding[prop] = readFileSync(path, "utf8");
-      } catch { }
-      return binding[prop];
-    }
+      const value = readFileSync(`${root}/queries/${file}`, "utf8");
+      Object.defineProperty(binding, prop, { value, enumerable: true });
+      return value;
+    },
   });
 }
 

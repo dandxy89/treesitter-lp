@@ -59,6 +59,7 @@ pub const TAGS_QUERY: &str = include_str!("../../queries/tags.scm");
 mod tests {
     mod differential;
     mod fixtures;
+    mod incremental;
     mod node_types;
     mod queries;
     mod recovery;

@@ -9,14 +9,17 @@ type ChildNode = {
   types: BaseNode[];
 };
 
-type NodeInfo =
-  | (BaseNode & {
-      subtypes: BaseNode[];
-    })
-  | (BaseNode & {
-      fields: { [name: string]: ChildNode };
-      children: ChildNode[];
-    });
+type NodeInfo = BaseNode & {
+  /** Set on the start rule. */
+  root?: boolean;
+  /** Set on nodes that may appear anywhere, such as comments. */
+  extra?: boolean;
+  /** Only on supertypes. */
+  subtypes?: BaseNode[];
+  /** Absent, like `children`, on nodes that are always leaves. */
+  fields?: { [name: string]: ChildNode };
+  children?: ChildNode;
+};
 
 /**
  * The tree-sitter language object for this grammar.
@@ -50,6 +53,15 @@ declare const binding: {
 
   /** The local variable query for this grammar. */
   LOCALS_QUERY: string;
+
+  /** The code folding query for this grammar. */
+  FOLDS_QUERY: string;
+
+  /** The indentation query for this grammar. */
+  INDENTS_QUERY: string;
+
+  /** The symbol tagging query for this grammar. */
+  TAGS_QUERY: string;
 };
 
 export default binding;

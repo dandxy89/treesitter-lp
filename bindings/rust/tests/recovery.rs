@@ -14,15 +14,6 @@ fn parse(source: &str) -> tree_sitter::Tree {
     parser.parse(source, None).expect("parse returned no tree")
 }
 
-fn contains_kind(node: Node<'_>, kind: &str) -> bool {
-    if node.kind() == kind {
-        return true;
-    }
-    let mut cursor = node.walk();
-    let found = node.children(&mut cursor).any(|c| contains_kind(c, kind));
-    found
-}
-
 fn count_kind(node: Node<'_>, kind: &str) -> usize {
     let mut cursor = node.walk();
     let below: usize = node
@@ -228,21 +219,37 @@ fn pinned_recovery_for_a_missing_right_hand_side() {
 }
 
 #[test]
-fn truncated_prefixes_of_a_valid_file_never_lose_the_root_span() {
+fn truncated_prefixes_of_a_valid_file_keep_what_was_finished() {
     let full = "min\n obj: 3 x + 2 y\nst\n c1: x + y >= 1\n c2: -5 <= x - y <= 5\nbounds\n 0 <= x <= 4\n y free\ngenerals\n x\nend\n";
+    assert!(!parse(full).root_node().has_error());
+    assert!(full.is_ascii(), "every byte is a cut");
+    // Text that is complete once the cut is past it, and the node it must give.
+    let finished = [
+        ("c1: x + y >= 1\n", "constraint", 1),
+        ("c2: -5 <= x - y <= 5\n", "constraint", 2),
+        ("0 <= x <= 4\n", "bound_declaration", 1),
+        ("y free\n", "bound_declaration", 2),
+        ("generals\n", "generals_section", 1),
+    ]
+    .map(|(text, kind, count)| {
+        let at = full.find(text).expect("text is in the file");
+        (at + text.len(), kind, count)
+    });
     for cut in 0..=full.len() {
-        if !full.is_char_boundary(cut) {
-            continue;
-        }
         let prefix = &full[..cut];
         let tree = parse(prefix);
         let root = tree.root_node();
         assert!(
-            root.end_byte() <= prefix.len(),
-            "cut {cut}: root ends past the input"
+            (prefix.trim_end().len()..=cut).contains(&root.end_byte()),
+            "cut {cut}: the root ends at {}",
+            root.end_byte()
         );
-        if !root.has_error() {
-            assert!(contains_kind(root, "sense") || prefix.trim().is_empty());
+        for (end, kind, count) in finished {
+            assert!(
+                cut < end || count_kind(root, kind) >= count,
+                "cut {cut}: lost a finished `{kind}` in {}",
+                root.to_sexp()
+            );
         }
     }
 }
