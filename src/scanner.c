@@ -137,7 +137,11 @@ static bool is_id_after_gt(int32_t c) {
 
 static bool is_blank(int32_t c) { return c == ' ' || c == '\t'; }
 
-static bool is_space(int32_t c) { return is_blank(c) || c == '\r' || c == '\n'; }
+// What the upstream lexer skips without ending the line. A lone `\r` counts,
+// though the multi-word headers accept only blanks between their words.
+static bool is_inline_space(int32_t c) { return is_blank(c) || c == '\r'; }
+
+static bool is_space(int32_t c) { return is_inline_space(c) || c == '\n'; }
 
 static int32_t to_lower(int32_t c) { return (c >= 'A' && c <= 'Z') ? c + ('a' - 'A') : c; }
 
@@ -207,7 +211,7 @@ static bool skip_block_comment_body(TSLexer *lexer, bool *saw_newline) {
 // skipped, a line comment or a line break ends the line.
 static bool colon_follows_on_line(TSLexer *lexer) {
     for (;;) {
-        while (is_blank(lexer->lookahead)) lexer->advance(lexer, false);
+        while (is_inline_space(lexer->lookahead)) lexer->advance(lexer, false);
         if (lexer->lookahead != '\\') return lexer->lookahead == ':';
         lexer->advance(lexer, false);
         if (lexer->lookahead != '*') return false;
@@ -291,7 +295,7 @@ bool tree_sitter_lp_external_scanner_scan(void *payload, TSLexer *lexer, const b
 
         // Decide now what the line start means for the token after the
         // comment: it is lexed in this same parse state.
-        while (is_blank(lexer->lookahead)) lexer->advance(lexer, false);
+        while (is_inline_space(lexer->lookahead)) lexer->advance(lexer, false);
         if (lexer->lookahead == '\\') {
             lexer->advance(lexer, false);
             scanner->length = 0;
@@ -336,7 +340,7 @@ bool tree_sitter_lp_external_scanner_scan(void *payload, TSLexer *lexer, const b
     }
     if (at_line_start && valid_symbols[ST_KEYWORD] && is_subject_to(word, len)) {
         // The optional same-line `:` belongs to the header; `::` does not.
-        while (!past_end && is_blank(lexer->lookahead)) lexer->advance(lexer, false);
+        while (!past_end && is_inline_space(lexer->lookahead)) lexer->advance(lexer, false);
         if (!past_end && lexer->lookahead == ':') {
             lexer->advance(lexer, false);
             if (lexer->lookahead != ':') lexer->mark_end(lexer);
