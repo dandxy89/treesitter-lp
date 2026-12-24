@@ -12,3 +12,11 @@
   (user_cuts_section)
   (general_constraints_section)
 ] @fold
+
+; Solver extensions
+[
+  (pwl_objectives_section)
+  (pwl_section)
+  (nonlinear_objective_section)
+  (nonlinear_constraints_section)
+] @fold

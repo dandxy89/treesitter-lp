@@ -11,6 +11,8 @@ subject to
 bounds
  0 <= x <= 40
 \     ^ definition.variable
+ y free
+\^ definition.variable
 generals
  y
 \^ definition.variable

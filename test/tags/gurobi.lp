@@ -10,4 +10,7 @@ subject to
 general constraints
  gmax: m = MAX ( x , w , 3 )
 \^ definition.constant
+\      ^ reference.variable
+\                ^ reference.variable
+\                    ^ reference.variable
 end

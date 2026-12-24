@@ -40,6 +40,8 @@ enum TokenType {
     CONSTRAINT_NAME,
     ST_KEYWORD,
     MULTI_OBJECTIVES_KEYWORD,
+    PWL_OBJECTIVES_KEYWORD,
+    PWL_KEYWORD,
     ERROR_SENTINEL,
 };
 
@@ -64,6 +66,11 @@ static const struct {
     {"end", END_MARKER},
     {"genconstr", GENCONSTRS_KEYWORD},
     {"genconstrs", GENCONSTRS_KEYWORD},
+    // Solver headers upstream reads as names (see `opens_entries`).
+    {"gencons", GENCONSTRS_KEYWORD},
+    {"g.c.", GENCONSTRS_KEYWORD},
+    {"pwlobj", PWL_OBJECTIVES_KEYWORD},
+    {"pwl", PWL_KEYWORD},
 };
 
 // Longest keyword is "multi-objectives" (16); anything longer is a name.
@@ -221,6 +228,39 @@ static bool colon_follows_on_line(TSLexer *lexer) {
     }
 }
 
+// Skip whitespace and comments; false when a block comment is unterminated.
+// Sets `*saw_newline` (when given) on a line break.
+static bool skip_space_and_comments(TSLexer *lexer, bool *saw_newline) {
+    for (;;) {
+        while (is_space(lexer->lookahead)) {
+            if (lexer->lookahead == '\n' && saw_newline != NULL) *saw_newline = true;
+            lexer->advance(lexer, false);
+        }
+        if (lexer->lookahead != '\\') return true;
+        lexer->advance(lexer, false);
+        if (lexer->lookahead == '*') {
+            lexer->advance(lexer, false);
+            if (!skip_block_comment_body(lexer, saw_newline)) return false;
+        } else {
+            while (lexer->lookahead != '\n' && !lexer->eof(lexer)) lexer->advance(lexer, false);
+        }
+    }
+}
+
+// Whether the word just lexed is a header alone on its line whose first entry
+// follows: a word and then `:` or `=`. Upstream knows no such header, so
+// anything else (`pwl` listed under `Generals`, `gencons + x <= 3`) stays the
+// name it is there.
+static bool opens_entries(TSLexer *lexer) {
+    bool saw_newline = false;
+    if (!skip_space_and_comments(lexer, &saw_newline) || !saw_newline) return false;
+    char word[WORD_MAX];
+    bool past_end;
+    if (read_word(lexer, word, false, &past_end) == 0 || past_end) return false;
+    if (!skip_space_and_comments(lexer, NULL)) return false;
+    return lexer->lookahead == ':' || lexer->lookahead == '=';
+}
+
 // No keyword: the word may still be a name.
 #define NOT_KEYWORD (-1)
 // A keyword-like word the regex tokens own (`gen cons`): no external token.
@@ -229,7 +269,7 @@ static bool colon_follows_on_line(TSLexer *lexer) {
 // The section keyword the lowercase word spells, or NOT_KEYWORD.
 static int lookup_keyword(const char *word, unsigned len) {
     // Every keyword starts with one of these letters.
-    if (len == 0 || len >= WORD_MAX || strchr("begis", word[0]) == NULL) return NOT_KEYWORD;
+    if (len == 0 || len >= WORD_MAX || strchr("begips", word[0]) == NULL) return NOT_KEYWORD;
     for (unsigned i = 0; i < sizeof(KEYWORDS) / sizeof(KEYWORDS[0]); i++) {
         if (strlen(KEYWORDS[i].word) == len && memcmp(word, KEYWORDS[i].word, len) == 0) return (int)KEYWORDS[i].token;
     }
@@ -242,6 +282,9 @@ static int lookup_keyword(const char *word, unsigned len) {
 static int scan_keyword(TSLexer *lexer, const char *word, unsigned len, bool past_end, const bool *valid_symbols) {
     int token = lookup_keyword(word, len);
     if (token == NOT_KEYWORD || !valid_symbols[token]) return NOT_KEYWORD;
+    if (word[0] == 'p' || (token == GENCONSTRS_KEYWORD && len < 8)) {
+        return !past_end && opens_entries(lexer) ? token : NOT_KEYWORD;
+    }
     if (past_end) return token;  // `bound- 3 <= x`: an operator follows
 
     while (is_blank(lexer->lookahead)) lexer->advance(lexer, false);
@@ -351,19 +394,7 @@ bool tree_sitter_lp_external_scanner_scan(void *payload, TSLexer *lexer, const b
     if (!name_valid || past_end || is_infinity(word, len)) return false;
 
     // Skip whitespace and comments, as upstream does between a name and `:`.
-    for (;;) {
-        while (is_space(lexer->lookahead)) {
-            lexer->advance(lexer, false);
-        }
-        if (lexer->lookahead != '\\') break;
-        lexer->advance(lexer, false);
-        if (lexer->lookahead == '*') {
-            lexer->advance(lexer, false);
-            if (!skip_block_comment_body(lexer, NULL)) return false;
-        } else {
-            while (lexer->lookahead != '\n' && !lexer->eof(lexer)) lexer->advance(lexer, false);
-        }
-    }
+    if (!skip_space_and_comments(lexer, NULL)) return false;
     if (lexer->lookahead != ':') return false;
     lexer->result_symbol = CONSTRAINT_NAME;
     return true;

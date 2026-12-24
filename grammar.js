@@ -29,10 +29,20 @@ const IDENTIFIER_RE = new RegExp(
 const sign = () => choice("+", "-");
 
 // `item (sign item)*` with an optional leading sign.
-const signed = (item) => seq(optional(sign()), item, repeat(seq(sign(), item)));
+const signed = (item) =>
+  seq(optional(sign()), item, repeat(seq(repeat1(sign()), item)));
 
 // An unsigned numeric literal or `inf`/`infinity`.
 const constant = ($) => choice($.number, $.infinity);
+
+// Punctuation of `(1, 2)`: names may hold `(`, `)` and `,`, and `word` makes
+// the plain literals keywords, matched only between blanks. The noncharacter,
+// which no text holds, keeps these tokens out of keyword extraction.
+const tight = (punctuation) =>
+  alias(
+    token(prec(1, choice(punctuation, punctuation + "\uFFFF"))),
+    punctuation,
+  );
 
 export default grammar({
   name: "lp",
@@ -59,6 +69,8 @@ export default grammar({
     $._constraint_name,
     $._st_keyword,
     $.multi_objectives_keyword,
+    $.pwl_objectives_keyword,
+    $.pwl_keyword,
     // In no rule, so valid only during error recovery.
     $._error_sentinel,
   ],
@@ -71,6 +83,7 @@ export default grammar({
     [$.named_objective],
     [$.indicator, $._variable_term],
     [$._lhs_constant, $._constant_bound],
+    [$._lhs_constant, $._constant_bound, $._laziness],
   ],
 
   rules: {
@@ -92,19 +105,27 @@ export default grammar({
     // scanner (line start only). The upstream lexer consumes an optional
     // same-line `:` after the header.
     subject_to_keyword: (_) =>
-      token(/(subject[ \t]+to|such[ \t]+that)([ \t]*:)?/i),
+      token(/(subj(ect)?[ \t]+to|such[ \t]+that)([ \t]*:)?/i),
 
     lazy_constraints_keyword: (_) => token(/lazy[ \t]+constraints/i),
 
     user_cuts_keyword: (_) => token(/user[ \t]+cuts/i),
 
-    // Multi-word forms only; single-word `genconstrs` comes from the scanner.
+    nonlinear_objective_keyword: (_) => token(/nonlinear[ \t]+objective/i),
+
+    nonlinear_constraints_keyword: (_) => token(/nonlinear[ \t]+constraints/i),
+
+    // Multi-word forms only; `genconstrs`, `gencons` and `g.c.` come from the
+    // scanner.
     general_constraints_keyword: (_) =>
       token(/general[ \t]+constraints?|general[ \t]+constrs?|gen[ \t]+cons/i),
 
     free_keyword: (_) => token(/free/i),
 
     sos_type: (_) => token(/s[12]/i),
+
+    // Only the function `NORM` takes a second argument list.
+    _norm_function: (_) => token(/norm/i),
 
     number: (_) => token(/([0-9]+\.?[0-9]*|[0-9]*\.[0-9]+)([eE][+-]?[0-9]+)?/),
 
@@ -115,8 +136,10 @@ export default grammar({
 
     line_comment: (_) => token(/\\([^\n*][^\n]*)?/),
 
-    // `=<` and `=>` are accepted as aliases for `<=` and `>=`.
-    comparison_operator: (_) => choice("<=", "=<", ">=", "=>", "<", ">", "="),
+    // `=<` and `=>` are accepted as aliases for `<=` and `>=`, and `==`
+    // (HiGHS) for `=`.
+    comparison_operator: (_) =>
+      choice("<=", "=<", ">=", "=>", "<", ">", "=", "=="),
 
     _numeric_value: ($) => seq(optional(sign()), constant($)),
 
@@ -126,7 +149,10 @@ export default grammar({
     // negative precedence); a following objective's name is the external
     // name token, so the parser never forks here.
     term: ($) =>
-      choice(seq(optional(constant($)), $.identifier), prec(-1, constant($))),
+      choice(
+        seq(optional(seq(constant($), optional("*"))), $.identifier),
+        prec(-1, constant($)),
+      ),
 
     linear_expression: ($) => signed($._expression_item),
 
@@ -139,7 +165,7 @@ export default grammar({
 
     quadratic_term: ($) =>
       seq(
-        optional($.number),
+        optional(seq($.number, optional("*"))),
         $.identifier,
         choice(seq("^", $.number), seq("*", $.identifier)),
       ),
@@ -204,8 +230,8 @@ export default grammar({
         $._constraint_body,
       ),
 
-    // Indicator head: `b = 1 ->`
-    indicator: ($) => seq($.identifier, "=", $.number, "->"),
+    // Indicator head: `b = 1 ->`, or `b = 1 <->` as CPLEX writes equivalences.
+    indicator: ($) => seq($.identifier, "=", $.number, choice("->", "<->")),
 
     // Mirrors upstream `assemble_constraints` (lp_parser_rs
     // `rust/src/assemble.rs`), which reads an entry greedily:
@@ -236,7 +262,7 @@ export default grammar({
         optional(sign()),
         repeat(seq(alias($._lhs_constant, $.term), sign())),
         choice(alias($._variable_term, $.term), $.quadratic_block),
-        repeat(seq(sign(), $._constraint_item)),
+        repeat(seq(repeat1(sign()), $._constraint_item)),
       ),
 
     _lhs_constant: ($) => constant($),
@@ -258,7 +284,8 @@ export default grammar({
         $.quadratic_block,
       ),
 
-    _variable_term: ($) => seq(optional(constant($)), $.identifier),
+    _variable_term: ($) =>
+      seq(optional(seq(constant($), optional("*"))), $.identifier),
 
     _constant_term: ($) => prec(-1, constant($)),
 
@@ -273,10 +300,22 @@ export default grammar({
         $.binaries_section,
         $.semi_continuous_section,
         $.sos_section,
+        $.pwl_objectives_section,
+        $.pwl_section,
+        $.nonlinear_objective_section,
+        $.nonlinear_constraints_section,
       ),
 
     lazy_constraints_section: ($) =>
-      seq($.lazy_constraints_keyword, repeat($.constraint)),
+      seq(
+        $.lazy_constraints_keyword,
+        optional($._laziness),
+        repeat($.constraint),
+      ),
+
+    // Gurobi: `Lazy Constraints 2`. Before a variable, sign or operator the
+    // number belongs to an unnamed constraint (the negative precedence).
+    _laziness: ($) => prec(-1, field("level", $.number)),
 
     user_cuts_section: ($) => seq($.user_cuts_keyword, repeat($.constraint)),
 
@@ -289,25 +328,145 @@ export default grammar({
         repeat($.general_constraint),
       ),
 
-    // Gurobi: `name: r = MAX ( x , y , 3 )`
+    // Gurobi: `name: r = MAX ( x , y , 3 )`, with attributes of a function
+    // constraint between the name and the resultant.
     general_constraint: ($) =>
       seq(
         optional(
           seq(
-            field("name", alias($.identifier, $.constraint_name)),
+            field("name", alias(choice($.identifier, "("), $.constraint_name)),
             choice(":", "::"),
           ),
         ),
-        field("resultant", $.identifier),
+        optional($.function_attributes),
+        // A lone `(` is a valid name, but lexes as the bracket here and above.
+        field("resultant", choice($.identifier, alias("(", $.identifier))),
         "=",
-        field("function", alias($.identifier, $.function_name)),
+        $._general_function,
+      ),
+
+    // `NORM ( 2 ) ( x , y )`, `PWL ( x ) : (0, 0) (1, 2)`, `NL :` and an
+    // expression tree, or any other name and its arguments.
+    _general_function: ($) =>
+      choice(
+        seq(
+          field("function", alias($.identifier, $.function_name)),
+          $._general_arguments,
+          optional(seq(":", repeat1($.breakpoint))),
+        ),
+        prec.right(
+          seq(
+            field("function", alias($._norm_function, $.function_name)),
+            $._general_arguments,
+            optional($._general_arguments),
+          ),
+        ),
+        prec.right(
+          seq(
+            field("function", alias($.identifier, $.function_name)),
+            ":",
+            repeat1($.expression_node),
+          ),
+        ),
+      ),
+
+    _general_arguments: ($) =>
+      seq(
         "(",
-        $._general_argument,
-        repeat(seq(",", $._general_argument)),
+        choice(
+          seq($._general_argument, repeat(seq(",", $._general_argument))),
+          $.function_expression,
+        ),
         ")",
       ),
 
     _general_argument: ($) => choice($.identifier, $._numeric_value),
+
+    // Gurobi: `( FuncPieceError=1e-05 FuncPieceRatio=0.5 )`
+    function_attributes: ($) => seq("(", repeat1($.function_attribute), ")"),
+
+    function_attribute: ($) =>
+      seq(
+        field("name", alias($.identifier, $.attribute_name)),
+        "=",
+        $._numeric_value,
+      ),
+
+    // `5 x ^ 3 + 2 x + 5` or `3.5 ^ y`. A lone name or number is a plain
+    // argument (the negative precedences of `function_term`).
+    function_expression: ($) => signed($.function_term),
+
+    function_term: ($) =>
+      choice(
+        prec(-1, $.identifier),
+        prec(-1, $.number),
+        seq($.number, $.identifier),
+        seq(optional($.number), $.identifier, "^", $._numeric_value),
+        seq($.number, "^", $.identifier),
+      ),
+
+    // A point of a piecewise-linear function, `(1, 2)`.
+    breakpoint: ($) =>
+      seq(
+        tight("("),
+        $._numeric_value,
+        tight(","),
+        $._numeric_value,
+        tight(")"),
+      ),
+
+    // Gurobi expression trees list their nodes in pre-order, each with its
+    // operation, data (a constant, a variable or -1) and parent's index.
+    expression_node: ($) =>
+      seq(
+        "(",
+        field("operation", alias($.identifier, $.function_name)),
+        ",",
+        $._general_argument,
+        ",",
+        field("parent", $._numeric_value),
+        ")",
+      ),
+
+    nonlinear_objective_section: ($) =>
+      seq($.nonlinear_objective_keyword, repeat($.expression_node)),
+
+    nonlinear_constraints_section: ($) =>
+      seq($.nonlinear_constraints_keyword, repeat($.nonlinear_constraint)),
+
+    // Gurobi: `name: ( LOG , -1 , -1 ) ( VARIABLE , x , 0 ) <= 5`
+    nonlinear_constraint: ($) =>
+      seq(
+        optional(
+          seq(field("name", alias($.identifier, $.constraint_name)), ":"),
+        ),
+        repeat1($.expression_node),
+        $.comparison_operator,
+        $._numeric_value,
+      ),
+
+    // Gurobi: the `PWLObj` header, then `x: (1, 1) (2, 2)` for each variable.
+    pwl_objectives_section: ($) =>
+      seq($.pwl_objectives_keyword, repeat1($.pwl_objective)),
+
+    pwl_objective: ($) => seq($.identifier, ":", repeat1($.breakpoint)),
+
+    // CPLEX: the `Pwl` header, then `name: y = x 0.5 (0, 0) (1, 1) 2`, with
+    // the slopes before the first and after the last breakpoint.
+    pwl_section: ($) => seq($.pwl_keyword, repeat1($.pwl_constraint)),
+
+    pwl_constraint: ($) =>
+      seq(
+        optional(
+          seq(field("name", alias($.identifier, $.constraint_name)), ":"),
+        ),
+        field("resultant", $.identifier),
+        "=",
+        $.identifier,
+        $._numeric_value,
+        repeat1($.breakpoint),
+        $._numeric_value,
+      ),
 
     bounds_section: ($) => seq($.bounds_keyword, repeat($.bound_declaration)),
 

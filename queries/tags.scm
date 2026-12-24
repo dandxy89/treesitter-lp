@@ -38,7 +38,26 @@
   (identifier) @name @reference.variable)
 
 (general_constraint
-  resultant: (identifier) @name @reference.variable)
+  (identifier) @name @reference.variable)
 
 (sos_entry
+  (identifier) @name @reference.variable)
+
+; Solver extensions: piecewise-linear and nonlinear constraints.
+(pwl_constraint
+  name: (constraint_name) @name) @definition.constant
+
+(nonlinear_constraint
+  name: (constraint_name) @name) @definition.constant
+
+(function_term
+  (identifier) @name @reference.variable)
+
+(expression_node
+  (identifier) @name @reference.variable)
+
+(pwl_objective
+  (identifier) @name @reference.variable)
+
+(pwl_constraint
   (identifier) @name @reference.variable)

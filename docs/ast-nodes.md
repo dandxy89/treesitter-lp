@@ -2,7 +2,7 @@
 
 # AST node types
 
-The grammar has 50 named node types. Anonymous tokens (keywords and punctuation written as `"+"`, `"<="`, ...) appear only as children. Hidden rules (names starting with `_`) are not part of the tree and are not listed.
+The grammar has 67 named node types. Anonymous tokens (keywords and punctuation written as `"+"`, `"<="`, ...) appear only as children. Hidden rules (names starting with `_`) are not part of the tree and are not listed.
 
 Frozen kinds (50) and the fields `function` and `name` are marked **frozen**: they are relied on by downstream consumers, so renaming or removing one is a breaking change to the parse tree.
 
@@ -15,13 +15,19 @@ Frozen kinds (50) and the fields `function` and `name` are marked **frozen**: th
 | [`bound_declaration`](#bound_declaration) | yes |
 | [`bounds_keyword`](#bounds_keyword) | yes |
 | [`bounds_section`](#bounds_section) | yes |
+| [`breakpoint`](#breakpoint) |  |
 | [`comparison_operator`](#comparison_operator) | yes |
 | [`constraint`](#constraint) | yes |
 | [`constraint_name`](#constraint_name) | yes |
 | [`constraints_section`](#constraints_section) | yes |
 | [`end_marker`](#end_marker) | yes |
+| [`expression_node`](#expression_node) |  |
 | [`free_keyword`](#free_keyword) | yes |
+| [`function_attribute`](#function_attribute) |  |
+| [`function_attributes`](#function_attributes) |  |
+| [`function_expression`](#function_expression) |  |
 | [`function_name`](#function_name) | yes |
+| [`function_term`](#function_term) |  |
 | [`general_constraint`](#general_constraint) | yes |
 | [`general_constraints_keyword`](#general_constraints_keyword) | yes |
 | [`general_constraints_section`](#general_constraints_section) | yes |
@@ -38,10 +44,21 @@ Frozen kinds (50) and the fields `function` and `name` are marked **frozen**: th
 | [`linear_expression`](#linear_expression) | yes |
 | [`multi_objectives_keyword`](#multi_objectives_keyword) | yes |
 | [`named_objective`](#named_objective) | yes |
+| [`nonlinear_constraint`](#nonlinear_constraint) |  |
+| [`nonlinear_constraints_keyword`](#nonlinear_constraints_keyword) |  |
+| [`nonlinear_constraints_section`](#nonlinear_constraints_section) |  |
+| [`nonlinear_objective_keyword`](#nonlinear_objective_keyword) |  |
+| [`nonlinear_objective_section`](#nonlinear_objective_section) |  |
 | [`number`](#number) | yes |
 | [`objective_attribute`](#objective_attribute) | yes |
 | [`objective_name`](#objective_name) | yes |
 | [`objectives_section`](#objectives_section) | yes |
+| [`pwl_constraint`](#pwl_constraint) |  |
+| [`pwl_keyword`](#pwl_keyword) |  |
+| [`pwl_objective`](#pwl_objective) |  |
+| [`pwl_objectives_keyword`](#pwl_objectives_keyword) |  |
+| [`pwl_objectives_section`](#pwl_objectives_section) |  |
+| [`pwl_section`](#pwl_section) |  |
 | [`quadratic_block`](#quadratic_block) | yes |
 | [`quadratic_term`](#quadratic_term) | yes |
 | [`semi_continuous_keyword`](#semi_continuous_keyword) | yes |
@@ -110,6 +127,15 @@ Children:
 - Repeated: yes. At least one required: yes.
 - Types: `bound_declaration`, `bounds_keyword`
 
+## `breakpoint`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `infinity`, `number`
+
 ## `comparison_operator`
 
 Frozen: yes.
@@ -152,17 +178,75 @@ Frozen: yes.
 
 No fields or children in `node-types.json`: a leaf node.
 
+## `expression_node`
+
+Frozen: no.
+
+Fields:
+
+| Field | Cardinality | Types |
+| --- | --- | --- |
+| `operation` | exactly one | `function_name` |
+| `parent` | one or more | `"+"`, `"-"`, `infinity`, `number` |
+
+Children:
+
+- Repeated: no. At least one required: yes.
+- Types: `identifier`, `infinity`, `number`
+
 ## `free_keyword`
 
 Frozen: yes.
 
 No fields or children in `node-types.json`: a leaf node.
 
+## `function_attribute`
+
+Frozen: no.
+
+Fields:
+
+| Field | Cardinality | Types |
+| --- | --- | --- |
+| `name` (frozen) | exactly one | `attribute_name` |
+
+Children:
+
+- Repeated: no. At least one required: yes.
+- Types: `infinity`, `number`
+
+## `function_attributes`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `function_attribute`
+
+## `function_expression`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `function_term`
+
 ## `function_name`
 
 Frozen: yes.
 
 No fields or children in `node-types.json`: a leaf node.
+
+## `function_term`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `identifier`, `infinity`, `number`
 
 ## `general_constraint`
 
@@ -178,8 +262,8 @@ Fields:
 
 Children:
 
-- Repeated: yes. At least one required: yes.
-- Types: `identifier`, `infinity`, `number`
+- Repeated: yes. At least one required: no.
+- Types: `breakpoint`, `expression_node`, `function_attributes`, `function_expression`, `identifier`, `infinity`, `number`
 
 ## `general_constraints_keyword`
 
@@ -257,6 +341,12 @@ No fields or children in `node-types.json`: a leaf node.
 
 Frozen: yes.
 
+Fields:
+
+| Field | Cardinality | Types |
+| --- | --- | --- |
+| `level` | zero or one | `number` |
+
 Children:
 
 - Repeated: yes. At least one required: yes.
@@ -298,6 +388,51 @@ Children:
 - Repeated: yes. At least one required: no.
 - Types: `linear_expression`, `objective_attribute`
 
+## `nonlinear_constraint`
+
+Frozen: no.
+
+Fields:
+
+| Field | Cardinality | Types |
+| --- | --- | --- |
+| `name` (frozen) | zero or one | `constraint_name` |
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `comparison_operator`, `expression_node`, `infinity`, `number`
+
+## `nonlinear_constraints_keyword`
+
+Frozen: no.
+
+No fields or children in `node-types.json`: a leaf node.
+
+## `nonlinear_constraints_section`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `nonlinear_constraint`, `nonlinear_constraints_keyword`
+
+## `nonlinear_objective_keyword`
+
+Frozen: no.
+
+No fields or children in `node-types.json`: a leaf node.
+
+## `nonlinear_objective_section`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `expression_node`, `nonlinear_objective_keyword`
+
 ## `number`
 
 Frozen: yes.
@@ -333,6 +468,61 @@ Children:
 
 - Repeated: yes. At least one required: yes.
 - Types: `linear_expression`, `named_objective`
+
+## `pwl_constraint`
+
+Frozen: no.
+
+Fields:
+
+| Field | Cardinality | Types |
+| --- | --- | --- |
+| `name` (frozen) | zero or one | `constraint_name` |
+| `resultant` | exactly one | `identifier` |
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `breakpoint`, `identifier`, `infinity`, `number`
+
+## `pwl_keyword`
+
+Frozen: no.
+
+No fields or children in `node-types.json`: a leaf node.
+
+## `pwl_objective`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `breakpoint`, `identifier`
+
+## `pwl_objectives_keyword`
+
+Frozen: no.
+
+No fields or children in `node-types.json`: a leaf node.
+
+## `pwl_objectives_section`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `pwl_objective`, `pwl_objectives_keyword`
+
+## `pwl_section`
+
+Frozen: no.
+
+Children:
+
+- Repeated: yes. At least one required: yes.
+- Types: `pwl_constraint`, `pwl_keyword`
 
 ## `quadratic_block`
 
@@ -431,7 +621,7 @@ Frozen: yes.
 Children:
 
 - Repeated: yes. At least one required: yes.
-- Types: `binaries_section`, `bounds_section`, `constraints_section`, `end_marker`, `general_constraints_section`, `generals_section`, `integers_section`, `lazy_constraints_section`, `multi_objectives_keyword`, `objectives_section`, `semi_continuous_section`, `sense`, `sos_section`, `user_cuts_section`
+- Types: `binaries_section`, `bounds_section`, `constraints_section`, `end_marker`, `general_constraints_section`, `generals_section`, `integers_section`, `lazy_constraints_section`, `multi_objectives_keyword`, `nonlinear_constraints_section`, `nonlinear_objective_section`, `objectives_section`, `pwl_objectives_section`, `pwl_section`, `semi_continuous_section`, `sense`, `sos_section`, `user_cuts_section`
 
 ## `subject_to_keyword`
 

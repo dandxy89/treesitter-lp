@@ -1,0 +1,1549 @@
+================================================================================
+Indicator equivalence
+================================================================================
+min
+ obj: x
+st
+ i1: id22 = 1 <-> y = 0
+ b = 0 <-> x + y <= 3
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (indicator
+        (identifier)
+        (number))
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      (indicator
+        (identifier)
+        (number))
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+A comparison directly before a minus is not an arrow
+================================================================================
+min
+ obj: x
+st
+ c1: x <-3
+ b = 1
+ c2: x + y <= 3
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+NORM with a norm type
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ n2: r = NORM ( 2 ) ( x1 , y1 , z1 )
+ n3: r = norm ( INF ) ( x )
+ n4: r = NORM ( x , y )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (number)
+      (identifier)
+      (identifier)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (infinity)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+PWL with breakpoints
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ GC0: y[0] = PWL ( x[0] ) : (-1, 2) (0, 1) (1, 2)
+ GC1: y = PWL ( x ): (-1,-1)(0,+inf) ( 1.5 , 1e2 )
+ GC2: r = ABS ( x )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number)))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (infinity))
+      (breakpoint
+        (number)
+        (number)))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+Function constraints with attributes
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ gc1: ( FuncPieceError=1e-05 FuncPieceRatio=0.5 ) z = SIN ( y )
+ GC2: ( FuncPieceLength=0.001 ) y = POLY ( 5 x ^ 3 + 2 x + 5 )
+ gc3: z = EXPA ( 3.5 ^ y )
+ gc4: z = LOG_10 ( y )
+ gc5: z = POW ( x ^ -1 )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      (function_attributes
+        (function_attribute
+          name: (attribute_name)
+          (number))
+        (function_attribute
+          name: (attribute_name)
+          (number)))
+      resultant: (identifier)
+      function: (function_name)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      (function_attributes
+        (function_attribute
+          name: (attribute_name)
+          (number)))
+      resultant: (identifier)
+      function: (function_name)
+      (function_expression
+        (function_term
+          (number)
+          (identifier)
+          (number))
+        (function_term
+          (number)
+          (identifier))
+        (function_term
+          (number))))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (function_expression
+        (function_term
+          (number)
+          (identifier))))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (function_expression
+        (function_term
+          (identifier)
+          (number)))))
+  (end_marker))
+
+================================================================================
+Unnamed function constraint with attributes
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ r = MAX ( x , y )
+ ( FuncPieces=2 ) z = SIN ( y )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (identifier))
+    (general_constraint
+      (function_attributes
+        (function_attribute
+          name: (attribute_name)
+          (number)))
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+NL general constraint
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ GC0: y = NL : ( PLUS , -1 , -1 ) ( CONSTANT , 2.5 , 0 )
+   ( VARIABLE , x1 , 0 )
+ g1: r = ABS ( x )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (expression_node
+        operation: (function_name)
+        (number)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (number)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (identifier)
+        parent: (number)))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+Nonlinear sections
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+Nonlinear Objective
+ ( SIN , -1 , -1 ) ( VARIABLE , x1 , 0 )
+Nonlinear Constraints
+ nlc0: ( LOG , -1 , -1 ) ( VARIABLE , x1 , 0 ) <= 5
+ ( VARIABLE , x2 , -1 ) >= -1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (nonlinear_objective_section
+    (nonlinear_objective_keyword)
+    (expression_node
+      operation: (function_name)
+      (number)
+      parent: (number))
+    (expression_node
+      operation: (function_name)
+      (identifier)
+      parent: (number)))
+  (nonlinear_constraints_section
+    (nonlinear_constraints_keyword)
+    (nonlinear_constraint
+      name: (constraint_name)
+      (expression_node
+        operation: (function_name)
+        (number)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (identifier)
+        parent: (number))
+      (comparison_operator)
+      (number))
+    (nonlinear_constraint
+      (expression_node
+        operation: (function_name)
+        (identifier)
+        parent: (number))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+PWLObj section
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+PWLObj
+ x1: (1, 1) (2, 2) (3, 4)
+ x2: (1, 3) (3, 5)
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (pwl_objectives_section
+    (pwl_objectives_keyword)
+    (pwl_objective
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number)))
+    (pwl_objective
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))))
+  (end_marker))
+
+================================================================================
+CPLEX Pwl section
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+Pwl
+ p1:  y1 = x1 120 (200, 24000) (400, 40000) 50
+ y = x 0.5 (0, 0) -2.0
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (pwl_section
+    (pwl_keyword)
+    (pwl_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      (identifier)
+      (number)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (number))
+    (pwl_constraint
+      resultant: (identifier)
+      (identifier)
+      (number)
+      (breakpoint
+        (number)
+        (number))
+      (number)))
+  (end_marker))
+
+================================================================================
+Pwl header with comments around it
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+\* functions *\ pwl \ CPLEX
+\ first
+ p1: y = x 0 (0, 0) 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (block_comment)
+  (pwl_section
+    (pwl_keyword)
+    (line_comment)
+    (line_comment)
+    (pwl_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      (identifier)
+      (number)
+      (breakpoint
+        (number)
+        (number))
+      (number)))
+  (end_marker))
+
+================================================================================
+Lazy constraints with a laziness level
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+Lazy Constraints 2
+ c2: 1.5 x + 3.3 y <= 8.1
+Lazy Constraints
+ c3: x <= 1
+Lazy Constraints 3
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    level: (number)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (number)
+          (identifier))
+        (term
+          (number)
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    level: (number))
+  (end_marker))
+
+================================================================================
+A number before a variable is a coefficient, not a laziness level
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+Lazy Constraints
+ 2 x + y <= 3
+Lazy Constraints
+ 3 <= x
+Lazy Constraints
+ 2 + x >= 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    (constraint
+      (linear_expression
+        (term
+          (number)
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    (constraint
+      (number)
+      (comparison_operator)
+      (linear_expression
+        (term
+          (identifier)))))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    (constraint
+      (linear_expression
+        (term
+          (number))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+Single-word general constraints headers of Gurobi
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+gencons
+ g1: r = ABS ( x )
+G.C.
+ r = ABS ( x )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+Header subj to
+================================================================================
+min
+ x
+subj to
+ c1: x >= 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (linear_expression
+      (term
+        (identifier))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+Double equals
+================================================================================
+min
+ x
+st
+ c1: x + y == 3
+bounds
+ x == 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (linear_expression
+      (term
+        (identifier))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (bounds_section
+    (bounds_keyword)
+    (bound_declaration
+      (identifier)
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+Coefficients with an asterisk
+================================================================================
+min
+ obj: 3 * x + [ 2 * x * y + 3 * x ^ 2 ] / 2
+st
+ c1: 2 * x + y >= 1
+ c2: 1 <= x + 2 * y <= 3
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (number)
+          (identifier))
+        (quadratic_block
+          (quadratic_term
+            (number)
+            (identifier)
+            (identifier))
+          (quadratic_term
+            (number)
+            (identifier)
+            (number))
+          (number)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (number)
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (number)
+      (comparison_operator)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (number)
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+Several signs before a term
+================================================================================
+min
+ obj: x + -3 y
+st
+ c1: x - -2 y >= 1
+ c2: 1 <= x + - y
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (number)
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (number)
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (number)
+      (comparison_operator)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))))
+  (end_marker))
+
+================================================================================
+New header words are still names in expressions
+================================================================================
+min
+ obj: pwl + 2 pwlobj + norm + gencons + g.c. + nonlinear
+st
+ pwl + x >= 1
+ gencons <= 2
+ pwlobj
+ + x >= 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (number)
+          (identifier))
+        (term
+          (identifier))
+        (term
+          (identifier))
+        (term
+          (identifier))
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+New header words are still constraint names
+================================================================================
+min
+ x
+st
+ pwl: x >= 1
+ pwlobj: x >= 1
+ gencons: x >= 1
+ g.c. : x >= 1
+ norm: x >= 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (linear_expression
+      (term
+        (identifier))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (end_marker))
+
+================================================================================
+New header words are still names in declaration sections
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+generals
+ pwl
+ pwlobj
+ gencons
+ g.c.
+binaries
+ x pwl
+ y
+bounds
+ pwl <= 4
+ pwlobj free
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (generals_section
+    (generals_keyword)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier))
+  (binaries_section
+    (binaries_keyword)
+    (identifier)
+    (identifier)
+    (identifier))
+  (bounds_section
+    (bounds_keyword)
+    (bound_declaration
+      (identifier)
+      (comparison_operator)
+      (number))
+    (bound_declaration
+      (identifier)
+      (free_keyword)))
+  (end_marker))
+
+================================================================================
+New function words are still names in general constraints
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ pwl: norm = MAX ( pwl , nl )
+ nl = ABS ( norm )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (identifier))
+    (general_constraint
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+Brackets are still names in general constraints
+================================================================================
+min
+ obj: x
+st
+ c1: x + y >= 1
+general constraints
+ g: ( = MAX ( x )
+ (a) = MAX ( x )
+ ( = MIN ( y )
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier))
+    (general_constraint
+      resultant: (identifier)
+      function: (function_name)
+      (identifier))
+    (general_constraint
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)))
+  (end_marker))
+
+================================================================================
+Whole file, hand-written in the style of CPLEX output
+================================================================================
+\ Hand-written in the style of CPLEX output
+\ENCODING=ISO-8859-1
+\Problem name: pwl
+Minimize
+ obj: y1 + y2
+Subject To
+ c1: x1 + x2  = 1000
+ i1: id4 = 1 <-> x1 - x2  = 0
+Bounds
+ 0 <= id4 <= 1
+Binaries
+ id4
+Pwl
+ p1:  y1 = x1 120 (200, 24000) (400, 40000) 50
+ p2:  y2 = x2 0.5 (0, 0) (1, 1) (2, 4) 2.0
+End
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (line_comment)
+  (line_comment)
+  (line_comment)
+  (sense)
+  (objectives_section
+    (named_objective
+      name: (objective_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number))
+    (constraint
+      name: (constraint_name)
+      (indicator
+        (identifier)
+        (number))
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (bounds_section
+    (bounds_keyword)
+    (bound_declaration
+      (number)
+      (comparison_operator)
+      (identifier)
+      (comparison_operator)
+      (number)))
+  (binaries_section
+    (binaries_keyword)
+    (identifier))
+  (pwl_section
+    (pwl_keyword)
+    (pwl_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      (identifier)
+      (number)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (number))
+    (pwl_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      (identifier)
+      (number)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (number)))
+  (end_marker))
+
+================================================================================
+Whole file, hand-written in the style of the Gurobi reference
+================================================================================
+\ Hand-written in the style of the Gurobi LP format reference
+\ LP format - for model browsing. Use MPS format to capture full model detail.
+Minimize
+  x + y + __pwl(w)
+Subject To
+ R0: x + y + z >= 1
+Lazy Constraints 2
+ R1: x + 2 y <= 8
+Bounds
+ x <= 10
+ z free
+PWLObj
+  w: (0, 0) (1, 1) (2, 4)
+Nonlinear Constraints
+ nlc0: ( PLUS , -1 , -1 ) ( LOG , -1 , 0 ) ( VARIABLE , x , 1 )
+   ( VARIABLE , y , 0 ) <= 5
+General Constraints
+ GC0: r = NORM ( 2 ) ( x , y , z )
+ GC1: y = PWL ( x ) : (-1, 2) (0, 1) (1, 2)
+ GC2: ( FuncPieceError=1e-05 FuncPieceRatio=0.5 ) z = SIN ( y )
+ GC3: z = POLY ( 5 x ^ 3 + 2 x + 5 )
+ GC4: z = EXPA ( 3.5 ^ y )
+End
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (line_comment)
+  (line_comment)
+  (sense)
+  (objectives_section
+    (linear_expression
+      (term
+        (identifier))
+      (term
+        (identifier))
+      (term
+        (identifier))))
+  (constraints_section
+    (subject_to_keyword)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (identifier))
+        (term
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (lazy_constraints_section
+    (lazy_constraints_keyword)
+    level: (number)
+    (constraint
+      name: (constraint_name)
+      (linear_expression
+        (term
+          (identifier))
+        (term
+          (number)
+          (identifier)))
+      (comparison_operator)
+      (number)))
+  (bounds_section
+    (bounds_keyword)
+    (bound_declaration
+      (identifier)
+      (comparison_operator)
+      (number))
+    (bound_declaration
+      (identifier)
+      (free_keyword)))
+  (pwl_objectives_section
+    (pwl_objectives_keyword)
+    (pwl_objective
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))))
+  (nonlinear_constraints_section
+    (nonlinear_constraints_keyword)
+    (nonlinear_constraint
+      name: (constraint_name)
+      (expression_node
+        operation: (function_name)
+        (number)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (number)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (identifier)
+        parent: (number))
+      (expression_node
+        operation: (function_name)
+        (identifier)
+        parent: (number))
+      (comparison_operator)
+      (number)))
+  (general_constraints_section
+    (general_constraints_keyword)
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (number)
+      (identifier)
+      (identifier)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (identifier)
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number))
+      (breakpoint
+        (number)
+        (number)))
+    (general_constraint
+      name: (constraint_name)
+      (function_attributes
+        (function_attribute
+          name: (attribute_name)
+          (number))
+        (function_attribute
+          name: (attribute_name)
+          (number)))
+      resultant: (identifier)
+      function: (function_name)
+      (identifier))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (function_expression
+        (function_term
+          (number)
+          (identifier)
+          (number))
+        (function_term
+          (number)
+          (identifier))
+        (function_term
+          (number))))
+    (general_constraint
+      name: (constraint_name)
+      resultant: (identifier)
+      function: (function_name)
+      (function_expression
+        (function_term
+          (number)
+          (identifier)))))
+  (end_marker))

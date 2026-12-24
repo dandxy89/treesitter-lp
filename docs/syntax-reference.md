@@ -12,7 +12,8 @@ The grammar is permissive about semantics. It accepts a construct whenever the s
 Subject To
 <constraints>
 [Lazy Constraints | User Cuts | General Constraints | Bounds | Generals | Integers |
- Binaries | Semi-Continuous | SOS]   (any order, any number of times)
+ Binaries | Semi-Continuous | SOS | PWLObj | Pwl | Nonlinear Objective |
+ Nonlinear Constraints]   (any order, any number of times)
 End
 ```
 
@@ -74,15 +75,19 @@ Subject To
 
 The name is an identifier followed by `:` or `::`. An unnamed constraint has no label.
 
-**Standard form.** `expr op number`, where the left side mentions at least one variable and the right side is one signed number. `op` is `<=`, `<`, `>=`, `>`, `=`, or the aliases `=<` and `=>`.
+**Standard form.** `expr op number`, where the left side mentions at least one variable and the right side is one signed number. `op` is `<=`, `<`, `>=`, `>`, `=`, or the aliases `=<`, `=>` and `==`.
 
 **Flipped form.** A left side made of constants only: `3 <= x + y` is read as `x + y >= 3`. The operator is reversed when the constant moves to the right.
 
 **Ranged form.** `lo <= expr <= hi`. Operators must point the same way (both `<=`-like or both `>=`-like). lp_parser_rs rejects mixed operators, and the grammar does not check this. The grammar reads a range as `lo op expr op hi` even when the expression itself starts with a number, so `3 <= 2 x + y <= 9` is one constraint.
 
-**Indicator.** A binary variable controls the constraint: `name: b = 1 -> x + y <= 3`. The value after `=` is `0` or `1`. The forms `<->` and `<-` are not supported.
+**Indicator.** A binary variable controls the constraint: `name: b = 1 -> x + y <= 3`. The value after `=` is `0` or `1`. CPLEX writes `<->` for an equivalence, which is read the same way. The form `<-` is not supported.
 
 **Quadratic constraint.** A quadratic block on the left side: `c: x + [ x ^ 2 + y ^ 2 ] <= 4`. Constraints take no `/ 2`.
+
+**Terms.** A `*` may stand between a coefficient and its variable (`3 * x`), and a term may follow several signs (`x + -3 y`). HiGHS reads both; lp_parser_rs reads neither.
+
+**Laziness level.** Gurobi allows `Lazy Constraints 2`. The number is a level only before a named constraint or at the end of the section; before an unnamed one it is a coefficient.
 
 ## General constraints (Gurobi)
 
@@ -95,9 +100,46 @@ General Constraints
   g3: w = AND ( b1 , b2 )
 ```
 
-Functions: `MAX`, `MIN`, `ABS`, `AND`, `OR`. Arguments are variable names or signed numbers. The grammar accepts any identifier as the function name and leaves the set to lp_parser_rs. Parentheses and commas must be separated from names by spaces, because `(`, `)` and `,` are valid name characters.
+Functions of this shape: `MAX`, `MIN`, `ABS`, `AND`, `OR`. Arguments are variable names or signed numbers. The grammar accepts any identifier as the function name and leaves the set to lp_parser_rs. Parentheses and commas must be separated from names by spaces, because `(`, `)` and `,` are valid name characters.
 
-The section keyword may be written `General Constraints`, `General Constraint`, `General Constrs`, `Gen Cons`, `GenConstrs`, or `GenConstr`.
+The section keyword may be written `General Constraints`, `General Constraint`, `General Constrs`, `Gen Cons`, `GenConstrs`, `GenConstr`, `GenCons` or `G.C.`. The last two must stand alone on their line, before the first entry.
+
+lp_parser_rs does not read the other forms Gurobi documents:
+
+```
+General Constraints
+  n1: r = NORM ( 2 ) ( x , y , z )
+  p1: y = PWL ( x ) : (-1, 2) (0, 1) (1, 2)
+  f1: ( FuncPieceError=1e-05 FuncPieces=2 ) z = SIN ( y )
+  f2: z = POLY ( 5 x ^ 3 + 2 x + 5 )
+  f3: z = EXPA ( 3.5 ^ y )
+  e1: y = NL : ( LOG , -1 , -1 ) ( VARIABLE , x , 0 )
+```
+
+## Piecewise-linear sections
+
+```
+PWLObj
+  x1: (1, 1) (2, 2) (3, 4)
+Pwl
+  p1: y = x 0.5 (0, 0) (1, 1) (2, 4) 2.0
+```
+
+- `PWLObj` (Gurobi) gives the objective function of each variable as breakpoints.
+- `Pwl` (CPLEX) constrains `y` to a function of `x`: the slope before the first breakpoint, the breakpoints, and the slope after the last. The name is optional.
+- Both headers must stand alone on their line, before the first entry. Otherwise the word is a name.
+
+## Nonlinear sections (Gurobi)
+
+```
+Nonlinear Objective
+  ( SIN , -1 , -1 ) ( VARIABLE , x1 , 0 )
+Nonlinear Constraints
+  nlc0: ( PLUS , -1 , -1 ) ( LOG , -1 , 0 ) ( VARIABLE , x1 , 1 )
+    ( VARIABLE , x2 , 0 ) <= 5
+```
+
+Each node of the expression tree is `( operation , data , parent )`, in pre-order. The grammar does not check the operation or the parent's index.
 
 ## Bounds
 

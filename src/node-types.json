@@ -69,6 +69,25 @@
     }
   },
   {
+    "type": "breakpoint",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "comparison_operator",
     "named": true,
     "fields": {}
@@ -135,6 +154,145 @@
     }
   },
   {
+    "type": "expression_node",
+    "named": true,
+    "fields": {
+      "operation": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "function_name",
+            "named": true
+          }
+        ]
+      },
+      "parent": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "+",
+            "named": false
+          },
+          {
+            "type": "-",
+            "named": false
+          },
+          {
+            "type": "infinity",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_attribute",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "attribute_name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_attributes",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "function_attribute",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_expression",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "function_term",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_term",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "general_constraint",
     "named": true,
     "fields": {
@@ -171,8 +329,24 @@
     },
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
+        {
+          "type": "breakpoint",
+          "named": true
+        },
+        {
+          "type": "expression_node",
+          "named": true
+        },
+        {
+          "type": "function_attributes",
+          "named": true
+        },
+        {
+          "type": "function_expression",
+          "named": true
+        },
         {
           "type": "identifier",
           "named": true
@@ -267,7 +441,18 @@
   {
     "type": "lazy_constraints_section",
     "named": true,
-    "fields": {},
+    "fields": {
+      "level": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": true,
@@ -333,6 +518,82 @@
     }
   },
   {
+    "type": "nonlinear_constraint",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "constraint_name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "comparison_operator",
+          "named": true
+        },
+        {
+          "type": "expression_node",
+          "named": true
+        },
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "nonlinear_constraints_section",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "nonlinear_constraint",
+          "named": true
+        },
+        {
+          "type": "nonlinear_constraints_keyword",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "nonlinear_objective_section",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "expression_node",
+          "named": true
+        },
+        {
+          "type": "nonlinear_objective_keyword",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "objective_attribute",
     "named": true,
     "fields": {
@@ -376,6 +637,111 @@
         },
         {
           "type": "named_objective",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pwl_constraint",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "constraint_name",
+            "named": true
+          }
+        ]
+      },
+      "resultant": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "breakpoint",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "infinity",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pwl_objective",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "breakpoint",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pwl_objectives_section",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "pwl_objective",
+          "named": true
+        },
+        {
+          "type": "pwl_objectives_keyword",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pwl_section",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "pwl_constraint",
+          "named": true
+        },
+        {
+          "type": "pwl_keyword",
           "named": true
         }
       ]
@@ -556,7 +922,23 @@
           "named": true
         },
         {
+          "type": "nonlinear_constraints_section",
+          "named": true
+        },
+        {
+          "type": "nonlinear_objective_section",
+          "named": true
+        },
+        {
           "type": "objectives_section",
+          "named": true
+        },
+        {
+          "type": "pwl_objectives_section",
+          "named": true
+        },
+        {
+          "type": "pwl_section",
           "named": true
         },
         {
@@ -665,6 +1047,10 @@
     "named": false
   },
   {
+    "type": "<->",
+    "named": false
+  },
+  {
     "type": "<=",
     "named": false
   },
@@ -674,6 +1060,10 @@
   },
   {
     "type": "=<",
+    "named": false
+  },
+  {
+    "type": "==",
     "named": false
   },
   {
@@ -767,11 +1157,27 @@
     "named": true
   },
   {
+    "type": "nonlinear_constraints_keyword",
+    "named": true
+  },
+  {
+    "type": "nonlinear_objective_keyword",
+    "named": true
+  },
+  {
     "type": "number",
     "named": true
   },
   {
     "type": "objective_name",
+    "named": true
+  },
+  {
+    "type": "pwl_keyword",
+    "named": true
+  },
+  {
+    "type": "pwl_objectives_keyword",
     "named": true
   },
   {

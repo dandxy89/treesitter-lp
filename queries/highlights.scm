@@ -73,3 +73,13 @@
   (line_comment)
   (block_comment)
 ] @comment
+
+; Solver extensions: piecewise-linear and nonlinear sections
+[
+  (pwl_objectives_keyword)
+  (pwl_keyword)
+  (nonlinear_objective_keyword)
+  (nonlinear_constraints_keyword)
+] @keyword.type
+
+"<->" @operator

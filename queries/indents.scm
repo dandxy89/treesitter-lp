@@ -17,3 +17,11 @@
 (sense) @indent.branch
 
 (end_marker) @indent.branch
+
+; Solver extensions
+[
+  (pwl_objectives_section)
+  (pwl_section)
+  (nonlinear_objective_section)
+  (nonlinear_constraints_section)
+] @indent.begin

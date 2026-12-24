@@ -32,3 +32,16 @@
 
 ; Scopes
 (source_file) @local.scope
+
+; Variable references in solver extensions
+(function_term
+  (identifier) @local.reference)
+
+(expression_node
+  (identifier) @local.reference)
+
+(pwl_objective
+  (identifier) @local.reference)
+
+(pwl_constraint
+  (identifier) @local.reference)
