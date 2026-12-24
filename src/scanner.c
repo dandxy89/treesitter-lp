@@ -99,6 +99,15 @@ void *tree_sitter_lp_external_scanner_create(void) {
 void tree_sitter_lp_external_scanner_destroy(void *payload) { ts_free(payload); }
 
 unsigned tree_sitter_lp_external_scanner_serialize(void *payload, char *buffer) {
+    // Without a carry, `word` is a leftover nothing reads. Tree-sitter reuses
+    // old nodes only when the states before them are equal, so writing it would
+    // make an edit after a block comment reparse the rest of the file. The one
+    // byte keeps the state distinct from "no external token yet" (length 0),
+    // which decides whether error recovery merges parse stacks.
+    if (((const Scanner *)payload)->carry == CARRY_NONE) {
+        buffer[0] = CARRY_NONE;
+        return 1;
+    }
     memcpy(buffer, payload, sizeof(Scanner));
     return sizeof(Scanner);
 }
