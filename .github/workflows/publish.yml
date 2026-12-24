@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
           ref: ${{inputs.tag_name || github.ref}}
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Check the tag against every version field
@@ -46,7 +46,7 @@ jobs:
   release:
     if: ${{github.ref_type == 'tag'}}
     needs: verify
-    uses: tree-sitter/workflows/.github/workflows/release.yml@dca539e07998ac429e185349d3dd194d2c7418d3 # main
+    uses: tree-sitter/workflows/.github/workflows/release.yml@ae8b0ffd17af9af54cbdbc38c6950822e6bb350d # main
     permissions:
       contents: write
       id-token: write
@@ -56,7 +56,7 @@ jobs:
 
   crates:
     needs: verify
-    uses: tree-sitter/workflows/.github/workflows/package-crates.yml@dca539e07998ac429e185349d3dd194d2c7418d3 # main
+    uses: tree-sitter/workflows/.github/workflows/package-crates.yml@ae8b0ffd17af9af54cbdbc38c6950822e6bb350d # main
     permissions:
       contents: read
     secrets:
@@ -71,7 +71,7 @@ jobs:
   npm:
     if: ${{vars.PUBLISH_NPM == 'true'}}
     needs: verify
-    uses: tree-sitter/workflows/.github/workflows/package-npm.yml@dca539e07998ac429e185349d3dd194d2c7418d3 # main
+    uses: tree-sitter/workflows/.github/workflows/package-npm.yml@ae8b0ffd17af9af54cbdbc38c6950822e6bb350d # main
     permissions:
       contents: read
     secrets:
@@ -83,7 +83,7 @@ jobs:
   pypi:
     if: ${{vars.PUBLISH_PYPI == 'true'}}
     needs: verify
-    uses: tree-sitter/workflows/.github/workflows/package-pypi.yml@dca539e07998ac429e185349d3dd194d2c7418d3 # main
+    uses: tree-sitter/workflows/.github/workflows/package-pypi.yml@ae8b0ffd17af9af54cbdbc38c6950822e6bb350d # main
     permissions:
       contents: read
       id-token: write
