@@ -7,7 +7,7 @@ charset = utf-8
 indent_style = space
 indent_size = 2
 
-[*.{js,ts}]
+[*.{js,mjs,ts}]
 indent_style = space
 indent_size = 2
 

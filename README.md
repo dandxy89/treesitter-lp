@@ -2,7 +2,7 @@
 
 A [tree-sitter](https://tree-sitter.github.io/) grammar for LP (Linear Programming) files, the plain-text model format read and written by CPLEX, Gurobi, HiGHS, PuLP and other optimisation solvers.
 
-It ships queries for syntax highlighting, code folding, indentation and local variables, plus bindings for Node.js, Python and Rust.
+It ships queries for syntax highlighting, code folding, indentation, local variables and symbol tags, plus bindings for Node.js, Python and Rust.
 
 ## Supported syntax
 
@@ -42,16 +42,16 @@ Requires Node.js and the [tree-sitter CLI](https://github.com/tree-sitter/tree-s
 ```sh
 npm install              # install dependencies
 npm run build            # regenerate src/parser.c from grammar.js
-npm test                 # run the corpus tests in test/corpus/
+npm test                 # run the corpus, highlight and tag tests in test/
 npm run parse -- FILE    # print the syntax tree for an .lp file
 npm run test:bindings    # Node binding test
-npm run docs:ast        # regenerate docs/ast-nodes.md from src/node-types.json
-npm run build:wasm       # build the WebAssembly module (needs Docker or Emscripten)
+npm run docs:ast         # regenerate docs/ast-nodes.md from src/node-types.json
+npm run build:wasm       # build the WebAssembly module (downloads the WASI SDK on first use)
 cargo test               # Rust binding tests, including the differential test against lp_parser_rs
-npx prettier@3 --write grammar.js  # format grammar.js
+npm run lint             # check the formatting of grammar.js and scripts/
 ```
 
-CI (`.github/workflows/ci.yml`) runs each of these on the platforms it supports, and fails if the generated files in `src/` or `docs/ast-nodes.md` are out of date.
+CI (`.github/workflows/ci.yml`) runs these checks, and fails if the generated files in `src/` or `docs/ast-nodes.md` are out of date.
 
 After editing `grammar.js`, run `npm run build` then `npm test`. The generated files in `src/` are committed, so commit them alongside the grammar change.
 
@@ -65,7 +65,7 @@ After editing `grammar.js`, run `npm run build` then `npm test`. The generated f
 
 ## Bindings
 
-The Rust crate exposes `LANGUAGE`, `NODE_TYPES`, `HIGHLIGHTS_QUERY` and `LOCALS_QUERY`:
+The Rust crate exposes `LANGUAGE`, `NODE_TYPES` and the query files as strings (`HIGHLIGHTS_QUERY`, `TAGS_QUERY`, …):
 
 ```rust
 let mut parser = tree_sitter::Parser::new();
@@ -73,7 +73,7 @@ parser.set_language(&tree_sitter_lp::LANGUAGE.into())?;
 let tree = parser.parse("min\n x\nst\n x >= 0\nend\n", None).unwrap();
 ```
 
-The Node.js (`tree-sitter-lp`) and Python (`tree_sitter_lp`) packages expose the same language object and query strings.
+The Node.js (`tree-sitter-lp`) and Python (`tree_sitter_lp`) packages are not yet on npm or PyPI, so install them from this repository. The [API page](docs/tree-sitter-api.md) lists what each one exposes.
 
 ## Not planned
 

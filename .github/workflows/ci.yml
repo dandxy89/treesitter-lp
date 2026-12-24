@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TREE_SITTER_REF: v0.27.0 # keep in step with tree-sitter-cli in package.json
+  TREE_SITTER_REF: v0.27.2 # keep in step with tree-sitter-cli in package-lock.json
 
 jobs:
   # The committed src/ must be exactly what `tree-sitter generate` produces.
@@ -58,18 +58,7 @@ jobs:
           tree-sitter-ref: ${{env.TREE_SITTER_REF}}
       - name: Run corpus tests
         run: tree-sitter test
-      - name: Detect highlight tests
-        id: detect
-        shell: bash
-        run: |
-          if compgen -G "test/highlight/*.lp" > /dev/null; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No test/highlight/*.lp files; skipping highlight checks."
-          fi
       - name: Check highlight captures
-        if: steps.detect.outputs.present == 'true'
         run: tree-sitter highlight --check test/highlight/*.lp
 
   # Rust binding: formatting, lints (warnings are errors) and the test suite,
@@ -161,7 +150,7 @@ jobs:
           path: tree-sitter-lp.wasm
           if-no-files-found: error
 
-  # Fuzzing runs nightly and on manual dispatch, and only once a fuzz target exists.
+  # Fuzzing runs on manual dispatch only. cargo-fuzz needs a nightly compiler.
   fuzz-smoke:
     name: Fuzz smoke test
     if: github.event_name == 'workflow_dispatch'
@@ -172,22 +161,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detect fuzz target
-        id: detect
-        shell: bash
-        run: |
-          if [ -f fuzz/Cargo.toml ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No fuzz/Cargo.toml; skipping."
-          fi
+      - name: Install nightly Rust
+        run: rustup toolchain install nightly --profile minimal
       - name: Install cargo-fuzz
-        if: steps.detect.outputs.present == 'true'
         run: cargo install cargo-fuzz --locked
       - name: Run parser fuzz target for 60 seconds
-        if: steps.detect.outputs.present == 'true'
-        run: cargo fuzz run parse -- -max_total_time=60
+        run: |
+          mkdir -p fuzz/corpus/parse # new inputs go here, not into the seeds
+          cargo +nightly fuzz run parse fuzz/corpus/parse fuzz/seeds -- -max_total_time=60
 
   # Benchmarks must compile; they are not run in CI.
   bench-build:
@@ -199,18 +180,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detect benchmark
-        id: detect
-        shell: bash
-        run: |
-          if [ -f benches/parse.rs ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No benches/parse.rs; skipping."
-          fi
       - name: Compile benchmarks
-        if: steps.detect.outputs.present == 'true'
         run: cargo bench --no-run --locked
 
   # Downstream: lp-lsp (lp_parser_rs) must build and pass its tests against this checkout.
@@ -277,8 +247,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check grammar.js formatting
-        run: npx --yes prettier@3 --check grammar.js
+      - name: Check JavaScript formatting
+        run: npm run lint
 
   # Reference docs: ast-nodes.md must match the grammar's node types.
   docs:

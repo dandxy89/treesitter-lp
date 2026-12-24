@@ -87,7 +87,6 @@ name = "lp"
 scope = "source.lp"
 file-types = ["lp"]
 comment-token = "\\"
-roots = []
 language-servers = ["lp-lsp"]
 
 [[grammar]]
@@ -95,7 +94,7 @@ name = "lp"
 source = { git = "https://github.com/dandxy89/treesitter-lp", rev = "main" }
 ```
 
-Replace `rev` with a tag once one is published. Then fetch and build the grammar, and copy the queries next to Helix's runtime:
+Set `rev` to a release tag, such as `v0.2.0`, to pin a version. Then fetch and build the grammar, and copy the queries next to Helix's runtime:
 
 ```sh
 hx --grammar fetch
@@ -103,6 +102,8 @@ hx --grammar build
 mkdir -p ~/.config/helix/runtime/queries/lp
 cp path/to/treesitter-lp/queries/*.scm ~/.config/helix/runtime/queries/lp/
 ```
+
+Helix ignores `indents.scm`, which uses nvim-treesitter's capture names.
 
 The language server, which runs `lp-lsp`:
 

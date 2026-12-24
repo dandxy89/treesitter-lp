@@ -6,8 +6,5 @@ src/grammar.json linguist-generated
 src/node-types.json linguist-generated
 src/tree_sitter/** linguist-generated
 bindings/** linguist-generated
+bindings/rust/tests/** -linguist-generated
 binding.gyp linguist-generated
-
-# Zig bindings
-build.zig linguist-generated
-build.zig.zon linguist-generated
